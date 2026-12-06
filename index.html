@@ -3,133 +3,305 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>EFC EARN — Ads Hub</title>
+  <title>EFC EARN — Rewards Hub</title>
 
-  <!-- 1. Telegram WebApp SDK (Do not remove) -->
+  <!-- 1. Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
   <!-- 2. AdsGram SDK -->
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 
-  <!-- 3. GigaPub SDK: Replace YOUR_GIGAPUB_PROJECT_ID below -->
+  <!-- 3. GigaPub SDK: Replace YOUR_GIGAPUB_PROJECT_ID when approved -->
   <script src="https://ad.gigapub.tech/script?id=YOUR_GIGAPUB_PROJECT_ID"></script>
 
-  <!-- 4. Monetag SDK: Paste the exact <script> tag from your Monetag dashboard below -->
+  <!-- 4. Monetag SDK: Paste your Monetag <script> tag below when ready -->
   <!-- <script src="..." data-zone="YOUR_MONETAG_ZONE_ID" data-sdk="show_YOUR_MONETAG_ZONE_ID"></script> -->
 
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
     body {
       background: #0b0d12;
       color: #ffffff;
       min-height: 100vh;
-      padding: 20px 16px;
+      padding: 16px 14px 86px;
       display: flex;
-      flex-direction: column;
-      align-items: center;
+      justify-content: center;
     }
-    .wrap { width: 100%; max-width: 420px; }
-    .header { text-align: center; margin-bottom: 22px; }
-    .badge {
-      display: inline-block;
-      background: #f5b800;
-      color: #0b0d12;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 4px 12px;
-      border-radius: 999px;
-      letter-spacing: 0.5px;
-      margin-bottom: 8px;
-    }
-    h1 { font-size: 28px; font-weight: 900; }
-    h1 span { color: #f5b800; }
-    .sub { color: #9ca3af; font-size: 13px; margin-top: 6px; }
+    .wrap { width: 100%; max-width: 430px; }
 
-    .card {
-      background: #151922;
-      border: 1px solid #262c3a;
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 12px;
+    .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      margin-bottom: 16px;
     }
-    .info h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
-    .info p { font-size: 12px; color: #9ca3af; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-circle {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #26311f, #0d1218);
+      border: 2px solid #f5b800;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 13px; color: #f5b800;
+      box-shadow: 0 0 12px rgba(245, 184, 0, 0.25);
+    }
+    .brand-title { font-size: 20px; font-weight: 900; letter-spacing: 0.4px; }
+    .brand-title span { color: #f5b800; }
+    .brand-sub { font-size: 11px; color: #9ca3af; }
+    .pill-tag {
+      background: rgba(245, 184, 0, 0.14);
+      border: 1px solid rgba(245, 184, 0, 0.4);
+      color: #f5b800;
+      font-size: 11px; font-weight: 700;
+      padding: 5px 10px; border-radius: 999px;
+    }
+
+    .hero {
+      background: linear-gradient(145deg, #171c27, #10141d);
+      border: 1px solid #262e3f;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .user-name { font-size: 15px; font-weight: 700; }
+    .user-id { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box {
+      background: #0c0f16;
+      border: 1px solid #222938;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .stat-label { font-size: 11px; color: #9ca3af; }
+    .stat-val { font-size: 15px; font-weight: 800; color: #f5b800; margin-top: 3px; }
+
+    .sec-title {
+      font-size: 12px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.7px; color: #9ca3af;
+      margin: 14px 2px 10px;
+    }
+
+    .card {
+      background: #151922;
+      border: 1px solid #252c3b;
+      border-radius: 16px;
+      padding: 15px;
+      margin-bottom: 11px;
+    }
+    .card-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .info h3 { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+    .info p { font-size: 12px; color: #9ca3af; line-height: 1.4; }
 
     .btn {
       background: linear-gradient(135deg, #f5b800, #d99b00);
       color: #0b0d12;
       border: none;
-      border-radius: 12px;
-      padding: 11px 18px;
-      font-size: 14px;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
+      border-radius: 11px;
+      padding: 10px 16px;
+      font-size: 13px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
     }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-ghost {
+      background: #1e2432;
+      color: #ffffff;
+      border: 1px solid #30394d;
+    }
+    .btn-full { width: 100%; margin-top: 10px; padding: 12px; font-size: 14px; }
 
     #status {
-      margin-top: 14px;
+      margin-top: 10px;
       text-align: center;
       font-size: 13px;
       min-height: 20px;
       color: #f5b800;
+      font-weight: 600;
     }
-    .note {
-      margin-top: 18px;
-      text-align: center;
-      font-size: 11px;
-      color: #6b7280;
-      line-height: 1.5;
+
+    .rate-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid #222938;
+      font-size: 13px;
     }
+    .rate-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .rate-row span { color: #9ca3af; }
+    .rate-row strong { color: #ffffff; }
+
+    .rule-list { list-style: none; }
+    .rule-list li {
+      font-size: 12.5px; color: #d1d5db; line-height: 1.5;
+      padding: 6px 0; border-bottom: 1px solid #202634;
+    }
+    .rule-list li:last-child { border-bottom: none; }
+
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #12161f;
+      border-top: 1px solid #242b3a;
+      display: flex; justify-content: space-around;
+      padding: 8px 10px 12px;
+      z-index: 20;
+    }
+    .nav-btn {
+      background: none; border: none; color: #8b94a6;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+      padding: 4px 16px; border-radius: 10px;
+    }
+    .nav-btn .ico { font-size: 18px; }
+    .nav-btn.active { color: #f5b800; background: rgba(245, 184, 0, 0.1); }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="header">
-      <div class="badge">WATCH &amp; EARN</div>
-      <h1>EFC <span>EARN</span></h1>
-      <p class="sub">Watch a complete ad below to credit ⚡ to your wallet</p>
-    </div>
-
-    <div class="card">
-      <div class="info">
-        <h3>⚡ AdsGram</h3>
-        <p>Watch rewarded video till the end</p>
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo-circle">EFC</div>
+        <div>
+          <div class="brand-title">EFC <span>EARN</span></div>
+          <div class="brand-sub">@efcearnbot Official Hub</div>
+        </div>
       </div>
-      <button class="btn" onclick="watchAdsGram()">Watch</button>
+      <div class="pill-tag">⚡ Verified Bot</div>
     </div>
 
-    <div class="card">
-      <div class="info">
-        <h3>🎬 Monetag</h3>
-        <p>Complete full sponsored ad view</p>
+    <!-- TAB 1: EARN -->
+    <section id="tab-earn" class="tab-page active">
+      <div class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="user-name" id="u-name">Welcome, Earner</div>
+            <div class="user-id" id="u-id">Telegram Mini App</div>
+          </div>
+          <button class="btn btn-ghost" style="padding:7px 12px;font-size:12px;" onclick="returnToBot()">Open Chat</button>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Conversion Rate</div>
+            <div class="stat-val">10,000 ⚡ = $1</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Ads Watched Today</div>
+            <div class="stat-val" id="today-ads">0</div>
+          </div>
+        </div>
       </div>
-      <button class="btn" onclick="watchMonetag()">Watch</button>
-    </div>
 
-    <div class="card">
-      <div class="info">
-        <h3>🚀 GigaPub</h3>
-        <p>Short rewarded video ad</p>
+      <div class="sec-title">Rewarded Video Partners</div>
+
+      <div class="card">
+        <div class="card-row">
+          <div class="info">
+            <h3>⚡ AdsGram Video</h3>
+            <p>Watch until the timer finishes. No link click needed.</p>
+          </div>
+          <button class="btn" onclick="watchAdsGram()">Watch</button>
+        </div>
       </div>
-      <button class="btn" onclick="watchGigaPub()">Watch</button>
-    </div>
 
-    <div id="status"></div>
-    <p class="note">Once an ad finishes, this page closes automatically and sends your ⚡ reward into @efcearnbot.</p>
+      <div class="card">
+        <div class="card-row">
+          <div class="info">
+            <h3>🎬 Monetag Sponsor</h3>
+            <p>Complete the full sponsored view to claim ⚡.</p>
+          </div>
+          <button class="btn" onclick="watchMonetag()">Watch</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-row">
+          <div class="info">
+            <h3>🚀 GigaPub Video</h3>
+            <p>Short rewarded sponsor clip for instant ⚡.</p>
+          </div>
+          <button class="btn" onclick="watchGigaPub()">Watch</button>
+        </div>
+      </div>
+
+      <div id="status"></div>
+
+      <div class="card" style="margin-top:12px;">
+        <div class="info">
+          <h3>💡 More Ways to Earn</h3>
+          <p style="margin-top:4px;">Return to @efcearnbot chat to complete Channel Tasks, Bot Tasks, Special Tasks, and invite friends for referral bonuses.</p>
+        </div>
+        <button class="btn btn-ghost btn-full" onclick="returnToBot()">Back to Bot Tasks &amp; Wallet ⚡</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: BOT INFO -->
+    <section id="tab-guide" class="tab-page">
+      <div class="sec-title">Ways to Earn in EFC EARN</div>
+      <div class="card">
+        <ul class="rule-list">
+          <li><strong>📢 Channel &amp; Bot Tasks:</strong> Join verified partner channels or start partner bots inside @efcearnbot for instant ⚡ credits.</li>
+          <li><strong>🎁 Special Tasks:</strong> High-reward campaigns reviewed manually by admin.</li>
+          <li><strong>🎬 Watch &amp; Earn:</strong> Watch optional TBC chat ads or Mini App rewarded videos anytime.</li>
+          <li><strong>🔗 Refer &amp; Earn:</strong> Invite genuine users with your referral link in chat to earn bonus ⚡.</li>
+          <li><strong>🚀 Promote:</strong> Swap ⚡ into Advertise Balance (🚀) to promote your own channel or bot.</li>
+        </ul>
+      </div>
+
+      <div class="sec-title">Withdrawal Methods &amp; Fees</div>
+      <div class="card">
+        <div class="rate-row"><span>Exchange Rate</span><strong>10,000 ⚡ = $1.00 USD</strong></div>
+        <div class="rate-row"><span>💵 USDT (BEP20)</span><strong>0% Fee</strong></div>
+        <div class="rate-row"><span>💎 TON (Gram)</span><strong>5% Network Fee</strong></div>
+        <div class="rate-row"><span>Payout Processing</span><strong>Verified On-Chain Proof</strong></div>
+      </div>
+
+      <button class="btn btn-full" onclick="returnToBot()">Open @efcearnbot Menu</button>
+    </section>
+
+    <!-- TAB 3: PROOFS -->
+    <section id="tab-proofs" class="tab-page">
+      <div class="sec-title">Verified Payout Proofs</div>
+      <div class="card">
+        <div class="info">
+          <h3>✅ Transparent On-Chain Withdrawals</h3>
+          <p style="margin-top:4px;">Every completed USDT (BEP20) and TON (Gram) withdrawal is automatically posted to our public payout channel with a verifiable blockchain transaction link.</p>
+        </div>
+        <button class="btn btn-full" onclick="openTg(CONFIG.PAYOUT_CHANNEL_URL)">📢 View @efcearnpayouts</button>
+      </div>
+
+      <div class="sec-title">Fair Use &amp; Support</div>
+      <div class="card">
+        <ul class="rule-list">
+          <li>• One account per device and network (strict anti-abuse verification).</li>
+          <li>• Never leave joined task channels early or submit duplicate links.</li>
+          <li>• Ad views are optional; rewards are credited for full video views only.</li>
+        </ul>
+        <button class="btn btn-ghost btn-full" onclick="openTg(CONFIG.SUPPORT_URL)">💬 Contact Admin (@EFCOWNER)</button>
+      </div>
+    </section>
   </div>
 
+  <nav class="nav">
+    <button class="nav-btn active" onclick="switchTab('earn', this)">
+      <span class="ico">🎬</span><span>Earn</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('guide', this)">
+      <span class="ico">📋</span><span>Bot Info</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('proofs', this)">
+      <span class="ico">✅</span><span>Proofs</span>
+    </button>
+  </nav>
+
   <script>
-    // Replace these IDs once each network approves your Mini App
     const CONFIG = {
-      ADSGRAM_BLOCK_ID: "YOUR_ADSGRAM_BLOCK_ID",
+      ADSGRAM_BLOCK_ID: "63902",
       MONETAG_ZONE_ID: "YOUR_MONETAG_ZONE_ID",
-      GIGAPUB_ENABLED: false // Change to true after putting your GigaPub ID in line 14
+      GIGAPUB_ENABLED: false,
+      PAYOUT_CHANNEL_URL: "https://t.me/efcearnpayouts",
+      SUPPORT_URL: "https://t.me/EFCOWNER"
     };
 
     const tg = window.Telegram && window.Telegram.WebApp;
@@ -138,62 +310,102 @@
       tg.expand();
     }
 
-    const userId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user)
-      ? String(tg.initDataUnsafe.user.id)
-      : "guest";
+    const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
+    const userId = tgUser ? String(tgUser.id) : "guest";
+    if (tgUser) {
+      document.getElementById("u-name").textContent = "Hi, " + (tgUser.first_name || "Earner");
+      document.getElementById("u-id").textContent = "User ID: " + userId;
+    }
+
+    // Initialize AdsGram controller once at startup
+    let adsGramController = null;
+    if (window.Adsgram && CONFIG.ADSGRAM_BLOCK_ID && !CONFIG.ADSGRAM_BLOCK_ID.startsWith("YOUR_")) {
+      try {
+        adsGramController = window.Adsgram.init({ blockId: CONFIG.ADSGRAM_BLOCK_ID });
+      } catch (e) {
+        adsGramController = null;
+      }
+    }
+
+    const todayKey = "efc_ads_" + new Date().toISOString().slice(0, 10);
+    function getTodayCount() {
+      try { return parseInt(localStorage.getItem(todayKey) || "0", 10); } catch (e) { return 0; }
+    }
+    function incTodayCount() {
+      const next = getTodayCount() + 1;
+      try { localStorage.setItem(todayKey, String(next)); } catch (e) {}
+      document.getElementById("today-ads").textContent = String(next);
+    }
+    document.getElementById("today-ads").textContent = String(getTodayCount());
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-page").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function returnToBot() {
+      if (tg) tg.close();
+      else window.open("https://t.me/efcearnbot", "_blank");
+    }
+
+    function openTg(url) {
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+      else window.open(url, "_blank");
+    }
 
     let busy = false;
-
     function setStatus(text, isErr) {
       const el = document.getElementById("status");
       el.style.color = isErr ? "#f87171" : "#f5b800";
       el.textContent = text;
     }
-
     function setButtonsDisabled(state) {
       busy = state;
-      document.querySelectorAll(".btn").forEach(b => b.disabled = state);
+      document.querySelectorAll("#tab-earn .btn").forEach(b => b.disabled = state);
     }
 
     function claimReward(network) {
       if (!tg) {
-        setStatus("Please open this inside @efcearnbot on Telegram.", true);
+        setStatus("Please open this Mini App inside @efcearnbot on Telegram.", true);
         setButtonsDisabled(false);
         return;
       }
-      setStatus("Ad verified! Crediting your wallet...", false);
+      incTodayCount();
+      setStatus("Ad verified! Crediting ⚡ to your wallet...", false);
       tg.sendData(JSON.stringify({ act: "mini_ad", net: network }));
     }
 
-    // 1. AdsGram
+    // 1. AdsGram Rewarded Video
     async function watchAdsGram() {
       if (busy) return;
-      if (CONFIG.ADSGRAM_BLOCK_ID.startsWith("YOUR_")) {
-        setStatus("AdsGram is not connected yet.", true);
-        return;
+      if (!adsGramController && window.Adsgram) {
+        try {
+          adsGramController = window.Adsgram.init({ blockId: CONFIG.ADSGRAM_BLOCK_ID });
+        } catch (e) {}
       }
-      if (!window.Adsgram) {
-        setStatus("AdsGram failed to load. Try again.", true);
+      if (!adsGramController) {
+        setStatus("AdsGram failed to load. Please try again.", true);
         return;
       }
       setButtonsDisabled(true);
       setStatus("Loading AdsGram ad...", false);
       try {
-        const controller = window.Adsgram.init({ blockId: CONFIG.ADSGRAM_BLOCK_ID });
-        const result = await controller.show();
+        const result = await adsGramController.show();
         if (result && result.done) {
           claimReward("adsgram");
         } else {
-          setStatus("Watch the full ad to earn ⚡.", true);
+          setStatus("Watch the full video to earn ⚡.", true);
           setButtonsDisabled(false);
         }
       } catch (err) {
-        setStatus("No AdsGram ad available or skipped.", true);
+        setStatus("No AdsGram ad available or closed early.", true);
         setButtonsDisabled(false);
       }
     }
 
-    // 2. Monetag
+    // 2. Monetag Rewarded Interstitial
     async function watchMonetag() {
       if (busy) return;
       if (CONFIG.MONETAG_ZONE_ID.startsWith("YOUR_")) {
@@ -202,7 +414,7 @@
       }
       const showFn = window["show_" + CONFIG.MONETAG_ZONE_ID];
       if (typeof showFn !== "function") {
-        setStatus("Monetag script not loaded. Check your <script> tag.", true);
+        setStatus("Monetag SDK not loaded. Check your script tag.", true);
         return;
       }
       setButtonsDisabled(true);
@@ -225,7 +437,7 @@
       }
     }
 
-    // 3. GigaPub
+    // 3. GigaPub Rewarded Video
     async function watchGigaPub() {
       if (busy) return;
       if (!CONFIG.GIGAPUB_ENABLED) {
