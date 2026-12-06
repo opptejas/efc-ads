@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>EFC EARN — Rewards Hub</title>
 
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
-  <script src="https://ad.gigapub.tech/script?id=YOUR_GIGAPUB_PROJECT_ID"></script>
+  <script src="[https://telegram.org/js/telegram-web-app.js](https://telegram.org/js/telegram-web-app.js)"></script>
+  <script src="[https://sad.adsgram.ai/js/sad.min.js](https://sad.adsgram.ai/js/sad.min.js)"></script>
+  <script src="[https://ad.gigapub.tech/script?id=YOUR_GIGAPUB_PROJECT_ID](https://ad.gigapub.tech/script?id=YOUR_GIGAPUB_PROJECT_ID)"></script>
   <!-- <script src="..." data-zone="YOUR_MONETAG_ZONE_ID" data-sdk="show_YOUR_MONETAG_ZONE_ID"></script> -->
 
   <style>
@@ -67,9 +67,9 @@
       border: none;
       border-radius: 11px;
       padding: 10px 14px;
-      font-size: 13px; font-weight: 800;
+      font-size: 12.5px; font-weight: 800;
       cursor: pointer; white-space: nowrap;
-      min-width: 82px;
+      min-width: 84px;
     }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-ghost { background: #1e2432; color: #ffffff; border: 1px solid #30394d; }
@@ -242,8 +242,8 @@
       ADSGRAM_BLOCK_ID: "63902",
       MONETAG_ZONE_ID: "YOUR_MONETAG_ZONE_ID",
       GIGAPUB_ENABLED: false,
-      PAYOUT_CHANNEL_URL: "https://t.me/efcearnpayouts",
-      SUPPORT_URL: "https://t.me/EFCOWNER"
+      PAYOUT_CHANNEL_URL: "[https://t.me/efcearnpayouts](https://t.me/efcearnpayouts)",
+      SUPPORT_URL: "[https://t.me/EFCOWNER](https://t.me/EFCOWNER)"
     };
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -256,100 +256,231 @@
     document.getElementById("reward-val").textContent = "+" + MINI_REWARD + " ⚡";
 
     const tg = window.Telegram && window.Telegram.WebApp;
-    if (This setup enforces **1 TBC ad per cooldown** and sets **AdsGram, Monetag, and GigaPub** to **5 ⚡ reward**, **4 ads/day per network**, and a **30-minute cooldown** between ads. You also get a dedicated **`/adset`** command so you can change any limit, cooldown, or reward anytime without editing code again.
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
 
----
+    const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
+    const userId = tgUser ? String(tgUser.id) : "guest";
+    if (tgUser) {
+      document.getElementById("u-name").textContent = "Hi, " + (tgUser.first_name || "Earner");
+      document.getElementById("u-id").textContent = "User ID: " + userId;
+    }
 
-### Step 1: Create `/adset` in Telebot Creator (Your Admin Controls)
-1. Open **`</> Commands`** → tap **`+`** → name it **`/adset`**.
-2. Paste this code and tap **Save**:
+    let adsGramController = null;
+    if (window.Adsgram && CONFIG.ADSGRAM_BLOCK_ID && !CONFIG.ADSGRAM_BLOCK_ID.startsWith("YOUR_")) {
+      try {
+        adsGramController = window.Adsgram.init({ blockId: CONFIG.ADSGRAM_BLOCK_ID });
+      } catch (e) {
+        adsGramController = null;
+      }
+    }
 
-```python
-if str(u) != "2098832903":
-    raise ReturnCommand
+    const NETWORKS = ["adsgram", "monetag", "gigapub"];
+    function todayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+    function getNetCount(net) {
+      try { return parseInt(localStorage.getItem("efc_cnt_" + net + "_" + todayStr()) || "0", 10); } catch (e) { return 0; }
+    }
+    function getNetLast(net) {
+      try { return parseInt(localStorage.getItem("efc_last_" + net) || "0", 10); } catch (e) { return 0; }
+    }
+    function markNetWatched(net) {
+      const next = getNetCount(net) + 1;
+      try {
+        localStorage.setItem("efc_cnt_" + net + "_" + todayStr(), String(next));
+        localStorage.setItem("efc_last_" + net, String(Date.now()));
+      } catch (e) {}
+    }
 
-cfg = Bot.getData("bot_cfg") or {}
+    let busy = false;
 
-raw = ""
-try:
-    p_str = str(params or "").strip()
-    if p_str and p_str.lower() != "none":
-        raw = p_str
-except:
-    raw = ""
+    function renderNetworkStates() {
+      let totalToday = 0;
+      const now = Date.now();
+      NETWORKS.forEach(net => {
+        const cnt = getNetCount(net);
+        totalToday += cnt;
+        const last = getNetLast(net);
+        const remMs = (last > 0 && MINI_CD_MS > 0) ? (MINI_CD_MS - (now - last)) : 0;
 
-if not raw:
-    m_txt = str(msg or "").strip()
-    if m_txt.lower().startswith("/adset"):
-        raw = m_txt[6:].strip()
+        const metaEl = document.getElementById("meta-" + net);
+        const btnEl = document.getElementById("btn-" + net);
+        if (metaEl) {
+          metaEl.textContent = "Today: " + cnt + "/" + MINI_LIMIT + " • " + MINI_CD_MIN + "m cooldown";
+        }
+        if (btnEl) {
+          if (cnt >= MINI_LIMIT) {
+            btnEl.textContent = "Done " + cnt + "/" + MINI_LIMIT;
+            btnEl.disabled = true;
+          } else if (remMs > 0) {
+            const totalSec = Math.ceil(remMs / 1000);
+            const m = Math.floor(totalSec / 60);
+            const s = totalSec % 60;
+            btnEl.textContent = m + "m " + (s < 10 ? "0" : "") + s + "s";
+            btnEl.disabled = true;
+          } else {
+            btnEl.textContent = "Watch";
+            btnEl.disabled = busy;
+          }
+        }
+      });
+      document.getElementById("today-ads").textContent = String(totalToday);
+    }
 
-if raw:
-    parts = raw.split()
-    if len(parts) < 2:
-        bot.sendMessage("Usage: <code>/adset key value</code>", parse_mode="HTML")
-        raise ReturnCommand
-    key = parts[0].lower()
-    try:
-        val = int(parts[1])
-    except:
-        bot.sendMessage("❌ Value must be a whole number.")
-        raise ReturnCommand
-    if val < 0:
-        bot.sendMessage("❌ Value cannot be negative.")
-        raise ReturnCommand
+    renderNetworkStates();
+    setInterval(renderNetworkStates, 1000);
 
-    if key == "tbc_reward":
-        cfg["ad_reward"] = val
-        cfg["tbc_ad_reward"] = val
-        label = "TBC Ad Reward (⚡)"
-    elif key == "tbc_limit":
-        cfg["ad_limit"] = val
-        cfg["tbc_ad_limit"] = val
-        label = "TBC Daily Limit"
-    elif key == "tbc_cd":
-        cfg["tbc_ad_cooldown"] = val
-        label = "TBC Cooldown (min)"
-    elif key == "mini_reward":
-        cfg["mini_ad_reward"] = val
-        label = "Mini App Reward (⚡)"
-    elif key == "mini_limit":
-        cfg["mini_ad_limit"] = val
-        label = "Mini App Daily Limit (per network)"
-    elif key == "mini_cd":
-        cfg["mini_ad_cooldown"] = val
-        label = "Mini App Cooldown (min)"
-    else:
-        bot.sendMessage("❌ Unknown key. Send /adset to view valid keys.")
-        raise ReturnCommand
+    function canWatch(net) {
+      const cnt = getNetCount(net);
+      if (cnt >= MINI_LIMIT) {
+        setStatus("Daily limit reached (" + cnt + "/" + MINI_LIMIT + ") for this partner.", true);
+        return false;
+      }
+      const last = getNetLast(net);
+      const remMs = (last > 0 && MINI_CD_MS > 0) ? (MINI_CD_MS - (Date.now() - last)) : 0;
+      if (remMs > 0) {
+        const totalSec = Math.ceil(remMs / 1000);
+        setStatus("Cooldown active: wait " + Math.floor(totalSec / 60) + "m " + (totalSec % 60) + "s.", true);
+        return false;
+      }
+      return true;
+    }
 
-    Bot.saveData("bot_cfg", cfg)
-    bot.sendMessage("✅ Updated <b>" + label + "</b> to <b>" + str(val) + "</b>.", parse_mode="HTML")
-    raise ReturnCommand
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-page").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      btn.classList.add("active");
+    }
 
-tbc_r = int(cfg.get("ad_reward", cfg.get("tbc_ad_reward", 5)))
-tbc_l = int(cfg.get("ad_limit", cfg.get("tbc_ad_limit", 4)))
-tbc_c = int(cfg.get("tbc_ad_cooldown", 30))
+    function returnToBot() {
+      if (tg) tg.close();
+      else window.open("[https://t.me/efcearnbot](https://t.me/efcearnbot)", "_blank");
+    }
 
-m_r = int(cfg.get("mini_ad_reward", 5))
-m_l = int(cfg.get("mini_ad_limit", 4))
-m_c = int(cfg.get("mini_ad_cooldown", 30))
+    function openTg(url) {
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+      else window.open(url, "_blank");
+    }
 
-txt = "⚙️ <b>Ad CPM &amp; Cooldown Controls</b>\n"
-txt += "━━━━━━━━━━━━━━━\n"
-txt += "<b>📺 TBC Chat Ads (1 ad per cooldown)</b>\n"
-txt += "• Reward: <b>" + str(tbc_r) + " ⚡</b>\n"
-txt += "• Daily Limit: <b>" + str(tbc_l) + " ads/day</b>\n"
-txt += "• Cooldown: <b>" + str(tbc_c) + " min</b>\n\n"
-txt += "<b>📱 Mini App (AdsGram / Monetag / GigaPub)</b>\n"
-txt += "• Reward: <b>" + str(m_r) + " ⚡</b>\n"
-txt += "• Daily Limit: <b>" + str(m_l) + " ads/day per network</b>\n"
-txt += "• Cooldown: <b>" + str(m_c) + " min per network</b>\n\n"
-txt += "<b>✏️ Tap &amp; edit any command below:</b>\n"
-txt += "<code>/adset tbc_reward " + str(tbc_r) + "</code>\n"
-txt += "<code>/adset tbc_limit " + str(tbc_l) + "</code>\n"
-txt += "<code>/adset tbc_cd " + str(tbc_c) + "</code>\n"
-txt += "<code>/adset mini_reward " + str(m_r) + "</code>\n"
-txt += "<code>/adset mini_limit " + str(m_l) + "</code>\n"
-txt += "<code>/adset mini_cd " + str(m_c) + "</code>"
+    function setStatus(text, isErr) {
+      const el = document.getElementById("status");
+      el.style.color = isErr ? "#f87171" : "#f5b800";
+      el.textContent = text;
+    }
+    function setBusy(state) {
+      busy = state;
+      renderNetworkStates();
+    }
 
-bot.sendMessage(txt, parse_mode="HTML")
+    async function claimReward(network) {
+      markNetWatched(network);
+      renderNetworkStates();
+      if (WEBHOOK_URL) {
+        setStatus("Ad verified! Crediting +" + MINI_REWARD + " ⚡ to your wallet...", false);
+        try {
+          await fetch(WEBHOOK_URL, {
+            method: "POST",
+            mode: "no-cors",
+            body: JSON.stringify({ net: network })
+          });
+          setStatus("✅ +" + MINI_REWARD + " ⚡ sent! Check @efcearnbot chat.", false);
+        } catch (e) {
+          setStatus("✅ Ad completed! Check @efcearnbot chat.", false);
+        }
+        setBusy(false);
+        return;
+      }
+      if (tg && tg.sendData) {
+        setStatus("Ad verified! Crediting ⚡...", false);
+        tg.sendData(JSON.stringify({ act: "mini_ad", net: network }));
+      } else {
+        setStatus("Open this Mini App from @efcearnbot to claim ⚡.", true);
+        setBusy(false);
+      }
+    }
+
+    async function watchAdsGram() {
+      if (busy || !canWatch("adsgram")) return;
+      if (!adsGramController && window.Adsgram) {
+        try {
+          adsGramController = window.Adsgram.init({ blockId: CONFIG.ADSGRAM_BLOCK_ID });
+        } catch (e) {}
+      }
+      if (!adsGramController) {
+        setStatus("AdsGram failed to load. Please try again.", true);
+        return;
+      }
+      setBusy(true);
+      setStatus("Loading AdsGram ad...", false);
+      try {
+        const result = await adsGramController.show();
+        if (result && result.done) {
+          await claimReward("adsgram");
+        } else {
+          setStatus("Watch the full video to earn ⚡.", true);
+          setBusy(false);
+        }
+      } catch (err) {
+        setStatus("No AdsGram ad available yet (check moderation status).", true);
+        setBusy(false);
+      }
+    }
+
+    async function watchMonetag() {
+      if (busy || !canWatch("monetag")) return;
+      if (CONFIG.MONETAG_ZONE_ID.startsWith("YOUR_")) {
+        setStatus("Monetag is not connected yet.", true);
+        return;
+      }
+      const showFn = window["show_" + CONFIG.MONETAG_ZONE_ID];
+      if (typeof showFn !== "function") {
+        setStatus("Monetag SDK not loaded. Check your script tag.", true);
+        return;
+      }
+      setBusy(true);
+      setStatus("Loading Monetag ad...", false);
+      try {
+        const res = await showFn({
+          type: "end",
+          ymid: userId + "_" + Date.now(),
+          requestVar: "efc_hub"
+        });
+        if (!res || !res.reward_event_type || res.reward_event_type === "valued") {
+          await claimReward("monetag");
+        } else {
+          setStatus("Ad closed early. Watch fully to earn ⚡.", true);
+          setBusy(false);
+        }
+      } catch (err) {
+        setStatus("No Monetag ad available right now.", true);
+        setBusy(false);
+      }
+    }
+
+    async function watchGigaPub() {
+      if (busy || !canWatch("gigapub")) return;
+      if (!CONFIG.GIGAPUB_ENABLED) {
+        setStatus("GigaPub is not connected yet.", true);
+        return;
+      }
+      if (typeof window.showGiga !== "function") {
+        setStatus("GigaPub failed to load. Try again.", true);
+        return;
+      }
+      setBusy(true);
+      setStatus("Loading GigaPub ad...", false);
+      try {
+        await window.showGiga();
+        await claimReward("gigapub");
+      } catch (err) {
+        setStatus("No GigaPub ad available or skipped.", true);
+        setBusy(false);
+      }
+    }
+  </script>
+</body>
+</html>
