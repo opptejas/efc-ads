@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EFC EARN — Ads Hub</title>
+
+  <!-- 1. Telegram WebApp SDK (Do not remove) -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- 2. AdsGram SDK -->
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+
+  <!-- 3. GigaPub SDK: Replace YOUR_GIGAPUB_PROJECT_ID below -->
+  <script src="https://ad.gigapub.tech/script?id=YOUR_GIGAPUB_PROJECT_ID"></script>
+
+  <!-- 4. Monetag SDK: Paste the exact <script> tag from your Monetag dashboard below -->
+  <!-- <script src="..." data-zone="YOUR_MONETAG_ZONE_ID" data-sdk="show_YOUR_MONETAG_ZONE_ID"></script> -->
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: #0b0d12;
+      color: #ffffff;
+      min-height: 100vh;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .wrap { width: 100%; max-width: 420px; }
+    .header { text-align: center; margin-bottom: 22px; }
+    .badge {
+      display: inline-block;
+      background: #f5b800;
+      color: #0b0d12;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    h1 { font-size: 28px; font-weight: 900; }
+    h1 span { color: #f5b800; }
+    .sub { color: #9ca3af; font-size: 13px; margin-top: 6px; }
+
+    .card {
+      background: #151922;
+      border: 1px solid #262c3a;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .info h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .info p { font-size: 12px; color: #9ca3af; }
+
+    .btn {
+      background: linear-gradient(135deg, #f5b800, #d99b00);
+      color: #0b0d12;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    #status {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 13px;
+      min-height: 20px;
+      color: #f5b800;
+    }
+    .note {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 11px;
+      color: #6b7280;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="badge">WATCH &amp; EARN</div>
+      <h1>EFC <span>EARN</span></h1>
+      <p class="sub">Watch a complete ad below to credit ⚡ to your wallet</p>
+    </div>
+
+    <div class="card">
+      <div class="info">
+        <h3>⚡ AdsGram</h3>
+        <p>Watch rewarded video till the end</p>
+      </div>
+      <button class="btn" onclick="watchAdsGram()">Watch</button>
+    </div>
+
+    <div class="card">
+      <div class="info">
+        <h3>🎬 Monetag</h3>
+        <p>Complete full sponsored ad view</p>
+      </div>
+      <button class="btn" onclick="watchMonetag()">Watch</button>
+    </div>
+
+    <div class="card">
+      <div class="info">
+        <h3>🚀 GigaPub</h3>
+        <p>Short rewarded video ad</p>
+      </div>
+      <button class="btn" onclick="watchGigaPub()">Watch</button>
+    </div>
+
+    <div id="status"></div>
+    <p class="note">Once an ad finishes, this page closes automatically and sends your ⚡ reward into @efcearnbot.</p>
+  </div>
+
+  <script>
+    // Replace these IDs once each network approves your Mini App
+    const CONFIG = {
+      ADSGRAM_BLOCK_ID: "YOUR_ADSGRAM_BLOCK_ID",
+      MONETAG_ZONE_ID: "YOUR_MONETAG_ZONE_ID",
+      GIGAPUB_ENABLED: false // Change to true after putting your GigaPub ID in line 14
+    };
+
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const userId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user)
+      ? String(tg.initDataUnsafe.user.id)
+      : "guest";
+
+    let busy = false;
+
+    function setStatus(text, isErr) {
+      const el = document.getElementById("status");
+      el.style.color = isErr ? "#f87171" : "#f5b800";
+      el.textContent = text;
+    }
+
+    function setButtonsDisabled(state) {
+      busy = state;
+      document.querySelectorAll(".btn").forEach(b => b.disabled = state);
+    }
+
+    function claimReward(network) {
+      if (!tg) {
+        setStatus("Please open this inside @efcearnbot on Telegram.", true);
+        setButtonsDisabled(false);
+        return;
+      }
+      setStatus("Ad verified! Crediting your wallet...", false);
+      tg.sendData(JSON.stringify({ act: "mini_ad", net: network }));
+    }
+
+    // 1. AdsGram
+    async function watchAdsGram() {
+      if (busy) return;
+      if (CONFIG.ADSGRAM_BLOCK_ID.startsWith("YOUR_")) {
+        setStatus("AdsGram is not connected yet.", true);
+        return;
+      }
+      if (!window.Adsgram) {
+        setStatus("AdsGram failed to load. Try again.", true);
+        return;
+      }
+      setButtonsDisabled(true);
+      setStatus("Loading AdsGram ad...", false);
+      try {
+        const controller = window.Adsgram.init({ blockId: CONFIG.ADSGRAM_BLOCK_ID });
+        const result = await controller.show();
+        if (result && result.done) {
+          claimReward("adsgram");
+        } else {
+          setStatus("Watch the full ad to earn ⚡.", true);
+          setButtonsDisabled(false);
+        }
+      } catch (err) {
+        setStatus("No AdsGram ad available or skipped.", true);
+        setButtonsDisabled(false);
+      }
+    }
+
+    // 2. Monetag
+    async function watchMonetag() {
+      if (busy) return;
+      if (CONFIG.MONETAG_ZONE_ID.startsWith("YOUR_")) {
+        setStatus("Monetag is not connected yet.", true);
+        return;
+      }
+      const showFn = window["show_" + CONFIG.MONETAG_ZONE_ID];
+      if (typeof showFn !== "function") {
+        setStatus("Monetag script not loaded. Check your <script> tag.", true);
+        return;
+      }
+      setButtonsDisabled(true);
+      setStatus("Loading Monetag ad...", false);
+      try {
+        const res = await showFn({
+          type: "end",
+          ymid: userId + "_" + Date.now(),
+          requestVar: "efc_hub"
+        });
+        if (!res || !res.reward_event_type || res.reward_event_type === "valued") {
+          claimReward("monetag");
+        } else {
+          setStatus("Ad closed early. Watch fully to earn ⚡.", true);
+          setButtonsDisabled(false);
+        }
+      } catch (err) {
+        setStatus("No Monetag ad available right now.", true);
+        setButtonsDisabled(false);
+      }
+    }
+
+    // 3. GigaPub
+    async function watchGigaPub() {
+      if (busy) return;
+      if (!CONFIG.GIGAPUB_ENABLED) {
+        setStatus("GigaPub is not connected yet.", true);
+        return;
+      }
+      if (typeof window.showGiga !== "function") {
+        setStatus("GigaPub failed to load. Try again.", true);
+        return;
+      }
+      setButtonsDisabled(true);
+      setStatus("Loading GigaPub ad...", false);
+      try {
+        await window.showGiga();
+        claimReward("gigapub");
+      } catch (err) {
+        setStatus("No GigaPub ad available or skipped.", true);
+        setButtonsDisabled(false);
+      }
+    }
+  </script>
+</body>
+</html>
