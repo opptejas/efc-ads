@@ -60,14 +60,16 @@
     .card-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .info h3 { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
     .info p { font-size: 12px; color: #9ca3af; line-height: 1.4; }
+    .meta { font-size: 11px; color: #f5b800; margin-top: 4px; font-weight: 600; }
     .btn {
       background: linear-gradient(135deg, #f5b800, #d99b00);
       color: #0b0d12;
       border: none;
       border-radius: 11px;
-      padding: 10px 16px;
+      padding: 10px 14px;
       font-size: 13px; font-weight: 800;
       cursor: pointer; white-space: nowrap;
+      min-width: 82px;
     }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-ghost { background: #1e2432; color: #ffffff; border: 1px solid #30394d; }
@@ -118,12 +120,12 @@
             <div class="user-name" id="u-name">Welcome, Earner</div>
             <div class="user-id" id="u-id">Telegram Mini App</div>
           </div>
-          <button class="btn btn-ghost" style="padding:7px 12px;font-size:12px;" onclick="returnToBot()">Open Chat</button>
+          <button class="btn btn-ghost" style="padding:7px 12px;font-size:12px;min-width:auto;" onclick="returnToBot()">Open Chat</button>
         </div>
         <div class="stats-grid">
           <div class="stat-box">
-            <div class="stat-label">Conversion Rate</div>
-            <div class="stat-val">10,000 ⚡ = $1</div>
+            <div class="stat-label">Reward Per Ad</div>
+            <div class="stat-val" id="reward-val">+5 ⚡</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">Ads Watched Today</div>
@@ -139,8 +141,9 @@
           <div class="info">
             <h3>⚡ AdsGram Video</h3>
             <p>Watch until the timer finishes. No link click needed.</p>
+            <div class="meta" id="meta-adsgram">Today: 0/4 • 30m cooldown</div>
           </div>
-          <button class="btn" onclick="watchAdsGram()">Watch</button>
+          <button class="btn" id="btn-adsgram" onclick="watchAdsGram()">Watch</button>
         </div>
       </div>
 
@@ -149,8 +152,9 @@
           <div class="info">
             <h3>🎬 Monetag Sponsor</h3>
             <p>Complete the full sponsored view to claim ⚡.</p>
+            <div class="meta" id="meta-monetag">Today: 0/4 • 30m cooldown</div>
           </div>
-          <button class="btn" onclick="watchMonetag()">Watch</button>
+          <button class="btn" id="btn-monetag" onclick="watchMonetag()">Watch</button>
         </div>
       </div>
 
@@ -159,8 +163,9 @@
           <div class="info">
             <h3>🚀 GigaPub Video</h3>
             <p>Short rewarded sponsor clip for instant ⚡.</p>
+            <div class="meta" id="meta-gigapub">Today: 0/4 • 30m cooldown</div>
           </div>
-          <button class="btn" onclick="watchGigaPub()">Watch</button>
+          <button class="btn" id="btn-gigapub" onclick="watchGigaPub()">Watch</button>
         </div>
       </div>
 
@@ -243,172 +248,108 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const WEBHOOK_URL = urlParams.get("wh") || "";
+    const MINI_REWARD = parseInt(urlParams.get("mr") || "5", 10);
+    const MINI_LIMIT = parseInt(urlParams.get("ml") || "4", 10);
+    const MINI_CD_MIN = parseInt(urlParams.get("mc") || "30", 10);
+    const MINI_CD_MS = MINI_CD_MIN * 60 * 1000;
+
+    document.getElementById("reward-val").textContent = "+" + MINI_REWARD + " ⚡";
 
     const tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-    }
+    if (This setup enforces **1 TBC ad per cooldown** and sets **AdsGram, Monetag, and GigaPub** to **5 ⚡ reward**, **4 ads/day per network**, and a **30-minute cooldown** between ads. You also get a dedicated **`/adset`** command so you can change any limit, cooldown, or reward anytime without editing code again.
 
-    const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
-    const userId = tgUser ? String(tgUser.id) : "guest";
-    if (tgUser) {
-      document.getElementById("u-name").textContent = "Hi, " + (tgUser.first_name || "Earner");
-      document.getElementById("u-id").textContent = "User ID: " + userId;
-    }
+---
 
-    let adsGramController = null;
-    if (window.Adsgram && CONFIG.ADSGRAM_BLOCK_ID && !CONFIG.ADSGRAM_BLOCK_ID.startsWith("YOUR_")) {
-      try {
-        adsGramController = window.Adsgram.init({ blockId: CONFIG.ADSGRAM_BLOCK_ID });
-      } catch (e) {
-        adsGramController = null;
-      }
-    }
+### Step 1: Create `/adset` in Telebot Creator (Your Admin Controls)
+1. Open **`</> Commands`** → tap **`+`** → name it **`/adset`**.
+2. Paste this code and tap **Save**:
 
-    const todayKey = "efc_ads_" + new Date().toISOString().slice(0, 10);
-    function getTodayCount() {
-      try { return parseInt(localStorage.getItem(todayKey) || "0", 10); } catch (e) { return 0; }
-    }
-    function incTodayCount() {
-      const next = getTodayCount() + 1;
-      try { localStorage.setItem(todayKey, String(next)); } catch (e) {}
-      document.getElementById("today-ads").textContent = String(next);
-    }
-    document.getElementById("today-ads").textContent = String(getTodayCount());
+```python
+if str(u) != "2098832903":
+    raise ReturnCommand
 
-    function switchTab(name, btn) {
-      document.querySelectorAll(".tab-page").forEach(el => el.classList.remove("active"));
-      document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
-      document.getElementById("tab-" + name).classList.add("active");
-      btn.classList.add("active");
-    }
+cfg = Bot.getData("bot_cfg") or {}
 
-    function returnToBot() {
-      if (tg) tg.close();
-      else window.open("https://t.me/efcearnbot", "_blank");
-    }
+raw = ""
+try:
+    p_str = str(params or "").strip()
+    if p_str and p_str.lower() != "none":
+        raw = p_str
+except:
+    raw = ""
 
-    function openTg(url) {
-      if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
-      else window.open(url, "_blank");
-    }
+if not raw:
+    m_txt = str(msg or "").strip()
+    if m_txt.lower().startswith("/adset"):
+        raw = m_txt[6:].strip()
 
-    let busy = false;
-    function setStatus(text, isErr) {
-      const el = document.getElementById("status");
-      el.style.color = isErr ? "#f87171" : "#f5b800";
-      el.textContent = text;
-    }
-    function setButtonsDisabled(state) {
-      busy = state;
-      document.querySelectorAll("#tab-earn .btn").forEach(b => b.disabled = state);
-    }
+if raw:
+    parts = raw.split()
+    if len(parts) < 2:
+        bot.sendMessage("Usage: <code>/adset key value</code>", parse_mode="HTML")
+        raise ReturnCommand
+    key = parts[0].lower()
+    try:
+        val = int(parts[1])
+    except:
+        bot.sendMessage("❌ Value must be a whole number.")
+        raise ReturnCommand
+    if val < 0:
+        bot.sendMessage("❌ Value cannot be negative.")
+        raise ReturnCommand
 
-    async function claimReward(network) {
-      incTodayCount();
-      if (WEBHOOK_URL) {
-        setStatus("Ad verified! Crediting ⚡ to your wallet...", false);
-        try {
-          await fetch(WEBHOOK_URL, {
-            method: "POST",
-            mode: "no-cors",
-            body: JSON.stringify({ net: network })
-          });
-          setStatus("✅ Reward sent! Check @efcearnbot chat for your ⚡.", false);
-        } catch (e) {
-          setStatus("✅ Ad completed! Check @efcearnbot chat.", false);
-        }
-        setButtonsDisabled(false);
-        return;
-      }
-      if (tg && tg.sendData) {
-        setStatus("Ad verified! Crediting ⚡...", false);
-        tg.sendData(JSON.stringify({ act: "mini_ad", net: network }));
-      } else {
-        setStatus("Open this Mini App from @efcearnbot to claim ⚡.", true);
-        setButtonsDisabled(false);
-      }
-    }
+    if key == "tbc_reward":
+        cfg["ad_reward"] = val
+        cfg["tbc_ad_reward"] = val
+        label = "TBC Ad Reward (⚡)"
+    elif key == "tbc_limit":
+        cfg["ad_limit"] = val
+        cfg["tbc_ad_limit"] = val
+        label = "TBC Daily Limit"
+    elif key == "tbc_cd":
+        cfg["tbc_ad_cooldown"] = val
+        label = "TBC Cooldown (min)"
+    elif key == "mini_reward":
+        cfg["mini_ad_reward"] = val
+        label = "Mini App Reward (⚡)"
+    elif key == "mini_limit":
+        cfg["mini_ad_limit"] = val
+        label = "Mini App Daily Limit (per network)"
+    elif key == "mini_cd":
+        cfg["mini_ad_cooldown"] = val
+        label = "Mini App Cooldown (min)"
+    else:
+        bot.sendMessage("❌ Unknown key. Send /adset to view valid keys.")
+        raise ReturnCommand
 
-    async function watchAdsGram() {
-      if (busy) return;
-      if (!adsGramController && window.Adsgram) {
-        try {
-          adsGramController = window.Adsgram.init({ blockId: CONFIG.ADSGRAM_BLOCK_ID });
-        } catch (e) {}
-      }
-      if (!adsGramController) {
-        setStatus("AdsGram failed to load. Please try again.", true);
-        return;
-      }
-      setButtonsDisabled(true);
-      setStatus("Loading AdsGram ad...", false);
-      try {
-        const result = await adsGramController.show();
-        if (result && result.done) {
-          await claimReward("adsgram");
-        } else {
-          setStatus("Watch the full video to earn ⚡.", true);
-          setButtonsDisabled(false);
-        }
-      } catch (err) {
-        setStatus("No AdsGram ad available yet (check moderation status).", true);
-        setButtonsDisabled(false);
-      }
-    }
+    Bot.saveData("bot_cfg", cfg)
+    bot.sendMessage("✅ Updated <b>" + label + "</b> to <b>" + str(val) + "</b>.", parse_mode="HTML")
+    raise ReturnCommand
 
-    async function watchMonetag() {
-      if (busy) return;
-      if (CONFIG.MONETAG_ZONE_ID.startsWith("YOUR_")) {
-        setStatus("Monetag is not connected yet.", true);
-        return;
-      }
-      const showFn = window["show_" + CONFIG.MONETAG_ZONE_ID];
-      if (typeof showFn !== "function") {
-        setStatus("Monetag SDK not loaded. Check your script tag.", true);
-        return;
-      }
-      setButtonsDisabled(true);
-      setStatus("Loading Monetag ad...", false);
-      try {
-        const res = await showFn({
-          type: "end",
-          ymid: userId + "_" + Date.now(),
-          requestVar: "efc_hub"
-        });
-        if (!res || !res.reward_event_type || res.reward_event_type === "valued") {
-          await claimReward("monetag");
-        } else {
-          setStatus("Ad closed early. Watch fully to earn ⚡.", true);
-          setButtonsDisabled(false);
-        }
-      } catch (err) {
-        setStatus("No Monetag ad available right now.", true);
-        setButtonsDisabled(false);
-      }
-    }
+tbc_r = int(cfg.get("ad_reward", cfg.get("tbc_ad_reward", 5)))
+tbc_l = int(cfg.get("ad_limit", cfg.get("tbc_ad_limit", 4)))
+tbc_c = int(cfg.get("tbc_ad_cooldown", 30))
 
-    async function watchGigaPub() {
-      if (busy) return;
-      if (!CONFIG.GIGAPUB_ENABLED) {
-        setStatus("GigaPub is not connected yet.", true);
-        return;
-      }
-      if (typeof window.showGiga !== "function") {
-        setStatus("GigaPub failed to load. Try again.", true);
-        return;
-      }
-      setButtonsDisabled(true);
-      setStatus("Loading GigaPub ad...", false);
-      try {
-        await window.showGiga();
-        await claimReward("gigapub");
-      } catch (err) {
-        setStatus("No GigaPub ad available or skipped.", true);
-        setButtonsDisabled(false);
-      }
-    }
-  </script>
-</body>
-</html>
+m_r = int(cfg.get("mini_ad_reward", 5))
+m_l = int(cfg.get("mini_ad_limit", 4))
+m_c = int(cfg.get("mini_ad_cooldown", 30))
+
+txt = "⚙️ <b>Ad CPM &amp; Cooldown Controls</b>\n"
+txt += "━━━━━━━━━━━━━━━\n"
+txt += "<b>📺 TBC Chat Ads (1 ad per cooldown)</b>\n"
+txt += "• Reward: <b>" + str(tbc_r) + " ⚡</b>\n"
+txt += "• Daily Limit: <b>" + str(tbc_l) + " ads/day</b>\n"
+txt += "• Cooldown: <b>" + str(tbc_c) + " min</b>\n\n"
+txt += "<b>📱 Mini App (AdsGram / Monetag / GigaPub)</b>\n"
+txt += "• Reward: <b>" + str(m_r) + " ⚡</b>\n"
+txt += "• Daily Limit: <b>" + str(m_l) + " ads/day per network</b>\n"
+txt += "• Cooldown: <b>" + str(m_c) + " min per network</b>\n\n"
+txt += "<b>✏️ Tap &amp; edit any command below:</b>\n"
+txt += "<code>/adset tbc_reward " + str(tbc_r) + "</code>\n"
+txt += "<code>/adset tbc_limit " + str(tbc_l) + "</code>\n"
+txt += "<code>/adset tbc_cd " + str(tbc_c) + "</code>\n"
+txt += "<code>/adset mini_reward " + str(m_r) + "</code>\n"
+txt += "<code>/adset mini_limit " + str(m_l) + "</code>\n"
+txt += "<code>/adset mini_cd " + str(m_c) + "</code>"
+
+bot.sendMessage(txt, parse_mode="HTML")
