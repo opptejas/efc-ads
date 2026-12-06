@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>EFC EARN — Rewards Hub</title>
 
-  <script src="[https://telegram.org/js/telegram-web-app.js](https://telegram.org/js/telegram-web-app.js)"></script>
-  <script src="[https://sad.adsgram.ai/js/sad.min.js](https://sad.adsgram.ai/js/sad.min.js)"></script>
-  <script src="[https://ad.gigapub.tech/script?id=YOUR_GIGAPUB_PROJECT_ID](https://ad.gigapub.tech/script?id=YOUR_GIGAPUB_PROJECT_ID)"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <!-- GigaPub SDK: uncomment and add your ID when approved -->
+  <!-- <script src="https://ad.gigapub.tech/script?id=YOUR_GIGAPUB_PROJECT_ID"></script> -->
+  <!-- Monetag SDK: paste your Monetag script tag here when ready -->
   <!-- <script src="..." data-zone="YOUR_MONETAG_ZONE_ID" data-sdk="show_YOUR_MONETAG_ZONE_ID"></script> -->
 
   <style>
@@ -242,8 +244,8 @@
       ADSGRAM_BLOCK_ID: "63902",
       MONETAG_ZONE_ID: "YOUR_MONETAG_ZONE_ID",
       GIGAPUB_ENABLED: false,
-      PAYOUT_CHANNEL_URL: "[https://t.me/efcearnpayouts](https://t.me/efcearnpayouts)",
-      SUPPORT_URL: "[https://t.me/EFCOWNER](https://t.me/EFCOWNER)"
+      PAYOUT_CHANNEL_URL: "https://t.me/efcearnpayouts",
+      SUPPORT_URL: "https://t.me/EFCOWNER"
     };
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -269,13 +271,18 @@
     }
 
     let adsGramController = null;
-    if (window.Adsgram && CONFIG.ADSGRAM_BLOCK_ID && !CONFIG.ADSGRAM_BLOCK_ID.startsWith("YOUR_")) {
-      try {
-        adsGramController = window.Adsgram.init({ blockId: CONFIG.ADSGRAM_BLOCK_ID });
-      } catch (e) {
-        adsGramController = null;
+    function getAdsGramController() {
+      if (adsGramController) return adsGramController;
+      if (window.Adsgram && CONFIG.ADSGRAM_BLOCK_ID && !CONFIG.ADSGRAM_BLOCK_ID.startsWith("YOUR_")) {
+        try {
+          adsGramController = window.Adsgram.init({ blockId: CONFIG.ADSGRAM_BLOCK_ID });
+        } catch (e) {
+          adsGramController = null;
+        }
       }
+      return adsGramController;
     }
+    getAdsGramController();
 
     const NETWORKS = ["adsgram", "monetag", "gigapub"];
     function todayStr() {
@@ -358,7 +365,7 @@
 
     function returnToBot() {
       if (tg) tg.close();
-      else window.open("[https://t.me/efcearnbot](https://t.me/efcearnbot)", "_blank");
+      else window.open("https://t.me/efcearnbot", "_blank");
     }
 
     function openTg(url) {
@@ -371,6 +378,7 @@
       el.style.color = isErr ? "#f87171" : "#f5b800";
       el.textContent = text;
     }
+
     function setBusy(state) {
       busy = state;
       renderNetworkStates();
@@ -405,19 +413,15 @@
 
     async function watchAdsGram() {
       if (busy || !canWatch("adsgram")) return;
-      if (!adsGramController && window.Adsgram) {
-        try {
-          adsGramController = window.Adsgram.init({ blockId: CONFIG.ADSGRAM_BLOCK_ID });
-        } catch (e) {}
-      }
-      if (!adsGramController) {
-        setStatus("AdsGram failed to load. Please try again.", true);
+      const ctrl = getAdsGramController();
+      if (!ctrl) {
+        setStatus("AdsGram failed to load. Check internet/ad-blocker and retry.", true);
         return;
       }
       setBusy(true);
       setStatus("Loading AdsGram ad...", false);
       try {
-        const result = await adsGramController.show();
+        const result = await ctrl.show();
         if (result && result.done) {
           await claimReward("adsgram");
         } else {
